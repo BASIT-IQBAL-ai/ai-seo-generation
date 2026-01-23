@@ -8,8 +8,8 @@ An intelligent agent-based backend service that generates SEO-optimized articles
 - **Intelligent Outlines**: Creates structured outlines based on competitor analysis and search intent
 - **Quality Content**: Generates human-readable articles that follow SEO best practices
 - **SEO Validation**: Scores content and triggers automatic revisions when quality is below threshold
-- **Job Management**: Persistent jobs with status tracking, checkpointing, and resume capability
-- **Durability**: LangGraph checkpointing to PostgreSQL enables crash recovery and job resume
+- **Job Management**: Persistent jobs with status tracking and restart capability
+- **In-Memory Storage**: Lightweight storage for development and demos (no database setup required)
 
 ## Architecture
 
@@ -42,8 +42,8 @@ An intelligent agent-based backend service that generates SEO-optimized articles
 └─────────────────────────────────────────────────────────────────┘
                              │
 ┌────────────────────────────▼────────────────────────────────────┐
-│                       PostgreSQL                                │
-│    LangGraph Checkpoints    │    Job Tracking Table            │
+│                     In-Memory Store                             │
+│              Job Tracking    │    Results Cache                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -58,7 +58,7 @@ An intelligent agent-based backend service that generates SEO-optimized articles
 ### Option 1: Docker Compose (Recommended)
 
 ```bash
-# Start all services (API + UI + PostgreSQL)
+# Start all services (API + UI)
 docker-compose up -d
 
 # View logs
@@ -221,11 +221,13 @@ curl http://localhost:8000/api/v1/articles/550e8400-e29b-41d4-a716-446655440000
 }
 ```
 
-### Resume Failed Job
+### Restart Failed Job
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/articles/550e8400-e29b-41d4-a716-446655440000/resume
 ```
+
+> **Note:** In in-memory mode, the resume endpoint restarts the job from the beginning. For true checkpoint-based resume, enable PostgreSQL storage.
 
 ### List All Jobs
 
@@ -293,7 +295,7 @@ seo-article-generator/
 │   │   ├── serp_service.py         # SerpAPI client
 │   │   └── llm_service.py          # OpenAI client
 │   └── db/
-│       └── checkpointer.py         # PostgreSQL persistence
+│       └── memory_store.py         # In-memory job storage
 ├── tests/
 │   ├── conftest.py                 # Test fixtures
 │   ├── test_api.py                 # API tests
@@ -312,10 +314,10 @@ seo-article-generator/
 
 ### Why LangGraph?
 
-1. **Built-in Checkpointing**: Every node completion is automatically persisted to PostgreSQL
-2. **Easy Resume**: Failed jobs resume from their last checkpoint with a single call
-3. **Declarative Workflow**: Graph definition is clear and maintainable
-4. **State Management**: TypedDict state flows through all nodes automatically
+1. **Declarative Workflow**: Graph definition is clear and maintainable
+2. **State Management**: TypedDict state flows through all nodes automatically
+3. **Conditional Routing**: Easy to implement revision loops based on SEO scores
+4. **Extensible**: Can add PostgreSQL checkpointing for production deployments
 
 ### Why Async Everything?
 
@@ -357,5 +359,5 @@ MIT License
 Built as a take-home assessment demonstrating:
 - Agent-based architecture with LangGraph
 - SEO content generation principles
-- Durable job management with checkpointing
+- Job management with status tracking
 - Clean Python architecture with type safety
